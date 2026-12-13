@@ -89,7 +89,7 @@ class EditKeyboardLayoutTest {
             }
             initialAvailableDiameter = availableDiameter
             initialPad = pad.width; initialCentre = centre.width
-            val corners = listOf("段首", "段尾", "复制", "粘贴")
+            val corners = listOf("段首", "段尾", "剪切", "重做")
             for (label in corners) {
                 val key = rule.onNodeWithContentDescription(label).fetchSemanticsNode().boundsInRoot
                 val content = rule.onNodeWithTag("editor-label-$label", true).fetchSemanticsNode().boundsInRoot
@@ -98,10 +98,14 @@ class EditKeyboardLayoutTest {
                 val dy = (kotlin.math.abs(content.center.y - pad.center.y) - content.height / 2).coerceAtLeast(0f)
                 assertTrue("$label clear of circle", dx * dx + dy * dy > pad.width * pad.width / 4)
             }
-            for (row in listOf(listOf("撤销", "段首", "段尾", "删除"), listOf("剪切", "复制", "粘贴", "回车"))) {
+            // 从左到右：四角左（段首/剪切）、四角右（段尾/重做）、左列（全选/复制/粘贴）、右列（删除/回车/撤销）。
+            for (row in listOf(listOf("段首", "段尾", "全选", "删除"), listOf("剪切", "重做", "粘贴", "撤销"))) {
                 val keys = row.map { rule.onNodeWithContentDescription(it).fetchSemanticsNode().boundsInRoot }
                 keys.forEach { assertEquals(keys.first().top, it.top, 1f); assertEquals(keys.first().bottom, it.bottom, 1f) }
+                assertEquals("$row 从左到右", keys.map { it.center.x }.sorted(), keys.map { it.center.x })
             }
+            assertTrue("圆盘在左列左边", pad.center.x <
+                rule.onNodeWithContentDescription("全选").fetchSemanticsNode().boundsInRoot.left)
         }
     }
 
@@ -118,7 +122,7 @@ class EditKeyboardLayoutTest {
             val grid = rule.onNodeWithTag("editor-grid", true).fetchSemanticsNode().boundsInRoot
             assertTrue("$width x $height font=$font stays within the available dimensions",
                 controls.width <= minOf(grid.width * 3f / 5f, grid.height) + 1f)
-            for (label in listOf("段首", "段尾", "复制", "粘贴")) {
+            for (label in listOf("段首", "段尾", "剪切", "重做")) {
                 val content = rule.onNodeWithTag("editor-label-$label", true).fetchSemanticsNode().boundsInRoot
                 val dx = (kotlin.math.abs(content.center.x - pad.center.x) - content.width / 2).coerceAtLeast(0f)
                 val dy = (kotlin.math.abs(content.center.y - pad.center.y) - content.height / 2).coerceAtLeast(0f)
@@ -132,7 +136,7 @@ class EditKeyboardLayoutTest {
         setPanel()
         for ((width, height) in listOf(280.dp to 140.dp, 320.dp to 144.dp, 400.dp to 144.dp, 640.dp to 140.dp)) {
             rule.runOnIdle { panelWidth.value = width; panelHeight.value = height }
-            for (label in listOf("段首", "段尾", "复制", "粘贴")) {
+            for (label in listOf("段首", "段尾", "剪切", "重做")) {
                 val key = rule.onNodeWithContentDescription(label).fetchSemanticsNode().boundsInRoot
                 val content = rule.onNodeWithTag("editor-label-$label", true).fetchSemanticsNode().boundsInRoot
                 val margin = minOf(content.left - key.left, key.right - content.right,
@@ -143,7 +147,7 @@ class EditKeyboardLayoutTest {
                 }
             }
         }
-        rule.runOnIdle { assertEquals(List(4) { listOf("home", "end", "copy", "paste") }.flatten(), actions) }
+        rule.runOnIdle { assertEquals(List(4) { listOf("home", "end", "cut", "redo") }.flatten(), actions) }
     }
 
     @Test fun exportMinimumAndMaximumHeightPreviews() {
