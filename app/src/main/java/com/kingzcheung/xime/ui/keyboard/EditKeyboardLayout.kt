@@ -91,7 +91,7 @@ fun EditKeyboardLayout(
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val cellWidth = maxWidth / 5
                 val cellHeight = maxHeight / 3
-                // Fill the space between the outer action columns, or the panel height.
+                // 圆盘占左边三格，另一头是两列整键；直径取三格宽或面板高，谁小听谁的。
                 // In near-square panels the corner labels can become the tighter limit.
                 val availableDiameter = minOf(cellWidth * 3, maxHeight)
                 fun metricsFor(diameter: Dp) = keyVisualMetrics(
@@ -203,24 +203,27 @@ fun EditKeyboardLayout(
                     val sideScale = minOf(glyphScale,
                         ((cellHeight.value - 2 * inset.value - 12f) / (20f + 14f * fontScale)).coerceAtLeast(.25f))
                     val sideNeeded = maxOf(20f, 20f * fontScale) * sideScale + 2 * maxOf(8f, inset.value + 2f)
+                    // 圆盘和四个角整体左移一列，左列（全选/复制/粘贴）挪到最右列（删除/回车/撤销）左边并靠着它
+                    // （用户 12-13：先定 全选 复制 粘贴 删除 回车 撤销，再要求 四角左 四角右 左列 右列 这样排列）。
+                    // 第 0 列是段首、行首、剪切，第 2 列是段尾、行尾、重做，都贴着圆盘；第 3、4 列是两列整键。
                     val rows = listOf(
-                        listOf("undo", "home", "", "end", "delete"),
-                        listOf("redo", "line_start", "", "line_end", "select_all"),
-                        listOf("cut", "copy", "", "paste", "enter"))
+                        listOf("home", "", "end", "select_all", "delete"),
+                        listOf("line_start", "", "line_end", "copy", "enter"),
+                        listOf("cut", "", "redo", "paste", "undo"))
                     Column(Modifier.fillMaxSize().testTag("editor-grid")) {
                         rows.forEachIndexed { rowIndex, row ->
                             Row(Modifier.weight(1f).fillMaxWidth()) {
                                 row.forEachIndexed { columnIndex, command ->
                                     val cellModifier = Modifier.weight(1f).fillMaxHeight()
                                     if (command.isEmpty()) Spacer(cellModifier)
-                                    else if (columnIndex == 0 || columnIndex == 4) key(command, cellModifier)
+                                    else if (columnIndex >= 3) key(command, cellModifier)
                                     else if (rowIndex == 1 && sideWidth < sideNeeded) Spacer(cellModifier)
                                     else {
-                                        val circleX = (2.5f - columnIndex) * cellWidth.value
+                                        val circleX = (1.5f - columnIndex) * cellWidth.value
                                         val circleY = (1.5f - rowIndex) * cellHeight.value
                                         val contentScale = glyphScale
                                         // 两侧键的内容居中在圆盘外露出的那一段里。
-                                        val offset = if (rowIndex == 1) Offset((if (columnIndex == 1) -1f else 1f) *
+                                        val offset = if (rowIndex == 1) Offset((if (columnIndex == 0) -1f else 1f) *
                                             (cellWidth.value / 2 - inset.value - sideWidth / 2), 0f)
                                         else editorCornerContentOffset(cellWidth.value, cellHeight.value,
                                             circleX, circleY, padDiameter.value / 2 + inset.value,
@@ -234,10 +237,10 @@ fun EditKeyboardLayout(
                             }
                         }
                     }
-                    Box(Modifier.align(Alignment.Center).size(padDiameter).padding(inset)
+                    Box(Modifier.align(Alignment.Center).offset(x = -cellWidth).size(padDiameter).padding(inset)
                         .testTag("editor-direction-pad").clip(CircleShape).background(padColor)
                         .visualMaterial(VisualStyles.current, padDiameter / 2 - inset))
-                    Box(Modifier.align(Alignment.Center).size(padDiameter).testTag("editor-pad-controls")) {
+                    Box(Modifier.align(Alignment.Center).offset(x = -cellWidth).size(padDiameter).testTag("editor-pad-controls")) {
                         val labelDistance = padDiameter / 3
                         listOf("up", "right", "down", "left").forEach { direction ->
                             val sector = EditorDirectionSector(direction, inset)
