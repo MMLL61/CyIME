@@ -221,6 +221,8 @@ private fun NumberRows(
     // 左栏符号可在「按键符号 → 数字侧栏」改（用户 11-09）；没改过仍是 + - * /。四格一屏，多出的上下滑，末尾一格「编辑」。
     val symbols = SideSymbolTarget.NUMBER.resolve(LocalKeyboardInputPreferences.current.symbolsFor(SideSymbolTarget.NUMBER))
     val digitRows = numberPadRows(LocalKeyboardInputPreferences.current.numberPadTop789)
+    // 「底排标点固定上滑」：小数点挪到右栏后仍按这个设置决定「:」是上滑还是长按（用户 12-13）。
+    val bottomSwipeUp = LocalKeyboardInputPreferences.current.bottomPunctuationSwipeUp
     Column(Modifier.fillMaxSize()) {
         // Numeric navigation uses the operator-column width, independent of the text row.
         Row(Modifier.fillMaxWidth().weight(3f)) {
@@ -259,11 +261,16 @@ private fun NumberRows(
                     onSwipeStateChange = onSwipeStateChange,
                     shadowEnabled = shadowEnabled, shadowElevation = shadowElevation,
                     shadowShapeRadius = shadowShapeRadius)
-                SpaceKeyButton(schemaName = "空格", onClick = { onKeyPress("space") },
+                // 小数点在右栏、空格回到 0 右边那一格（用户 12-13：. 和空格对调）。
+                // 点键上角标「:」（用户 11-09：IP 后面接端口 192.168.1.1:8080），上滑或长按输入。
+                SwipeableKeyButton(text = ".", onClick = { onKeyPress(".") },
                     backgroundColor = keyBackgroundColor, textColor = keyTextColor,
-                    modifier = Modifier.weight(1f), onPress = { onKeyPressDown?.invoke("space") },
+                    modifier = Modifier.weight(1f).testTag("number-dot-key"), onPress = { onKeyPressDown?.invoke(".") },
+                    swipeText = NUMBER_DOT_ALTERNATE, symbolInputText = NUMBER_DOT_ALTERNATE,
+                    onSwipe = { onKeyPress(NUMBER_DOT_ALTERNATE) }, onSwipeStateChange = onSwipeStateChange,
+                    followSymbolSwipeDirection = !bottomSwipeUp, keepSymbolSwipeOnLongPress = bottomSwipeUp,
                     shadowEnabled = shadowEnabled, shadowElevation = shadowElevation,
-                    shadowShapeRadius = shadowShapeRadius, fontSize = ctrlFontSize)
+                    shadowShapeRadius = shadowShapeRadius, fontSize = keyFontSize)
                 // 表情在工具栏里已有入口；这里放邮箱、@人常用的 @，和小数点一样是直接上屏的字符键。
                 KeyButton(text = "@", onClick = { onKeyPress("@") },
                     backgroundColor = keyBackgroundColor, textColor = keyTextColor,
@@ -287,17 +294,12 @@ private fun NumberRows(
                 modifier = Modifier.weight(NineGridFrame.MAIN - modeSlots.size * modeWeight).testTag("number-zero"), onPress = { onKeyPressDown?.invoke("0") },
                 shadowEnabled = shadowEnabled, shadowElevation = shadowElevation,
                 shadowShapeRadius = shadowShapeRadius, fontSize = keyFontSize)
-            // 点键上角标「:」（用户 11-09：IP 后面接端口 192.168.1.1:8080）。和空格两侧标点键同一个「底排标点固定上滑」：
-            // 开着时上滑或长按输入，不随「反转上下滑方向」变成下滑（键在屏幕底边，往下滑不出去）。
-            val bottomSwipeUp = LocalKeyboardInputPreferences.current.bottomPunctuationSwipeUp
-            SwipeableKeyButton(text = ".", onClick = { onKeyPress(".") },
+            // 空格占原来小数点那一格（用户 12-13：. 和空格对调）：底排的宽键，和 0、回车并排更好按。
+            SpaceKeyButton(schemaName = "空格", onClick = { onKeyPress("space") },
                 backgroundColor = keyBackgroundColor, textColor = keyTextColor,
-                modifier = Modifier.weight(NineGridFrame.ACTION).testTag("number-dot-key"), onPress = { onKeyPressDown?.invoke(".") },
-                swipeText = NUMBER_DOT_ALTERNATE, symbolInputText = NUMBER_DOT_ALTERNATE,
-                onSwipe = { onKeyPress(NUMBER_DOT_ALTERNATE) }, onSwipeStateChange = onSwipeStateChange,
-                followSymbolSwipeDirection = !bottomSwipeUp, keepSymbolSwipeOnLongPress = bottomSwipeUp,
+                modifier = Modifier.weight(NineGridFrame.ACTION), onPress = { onKeyPressDown?.invoke("space") },
                 shadowEnabled = shadowEnabled, shadowElevation = shadowElevation,
-                shadowShapeRadius = shadowShapeRadius, fontSize = keyFontSize)
+                shadowShapeRadius = shadowShapeRadius, fontSize = ctrlFontSize)
             ActionKeyButton(text = enterKeyText, onClick = { onKeyPress("enter") },
                 backgroundColor = specialKeyBackgroundColor, textColor = specialKeyTextColor,
                 modifier = Modifier.weight(NineGridFrame.ACTION), onPress = { onKeyPressDown?.invoke("enter") },
